@@ -1,0 +1,111 @@
+{
+  "name": "ehr-network",
+  "version": "1.0.0",
+  "client": {
+    "organization": "HospitalOrgMSP",
+    "connection": {
+      "timeout": {
+        "peer": {
+          "endorser": "300"
+        },
+        "orderer": "300"
+      }
+    }
+  },
+  "channels": {
+    "ehr-channel": {
+      "orderers": [
+        "orderer.example.com"
+      ],
+      "peers": {
+        "peer0.hospital.example.com": {
+          "endorsingPeer": true,
+          "chaincodeQuery": true,
+          "ledgerQuery": true,
+          "eventSource": true,
+          "discover": true
+        },
+        "peer0.patient.example.com": {
+          "endorsingPeer": true,
+          "chaincodeQuery": true,
+          "ledgerQuery": true,
+          "eventSource": true,
+          "discover": true
+        }
+      }
+    }
+  },
+  "organizations": {
+    "HospitalOrgMSP": {
+      "mspid": "HospitalOrgMSP",
+      "peers": [
+        "peer0.hospital.example.com"
+      ],
+      "certificateAuthorities": [
+        "ca-hospital"
+      ]
+    },
+    "PatientOrgMSP": {
+      "mspid": "PatientOrgMSP",
+      "peers": [
+        "peer0.patient.example.com"
+      ],
+      "certificateAuthorities": [
+        "ca-patient"
+      ]
+    }
+  },
+  "orderers": {
+    "orderer.example.com": {
+      "url": "grpcs://localhost:7050",
+      "tlsCACerts": {
+        "path": "network/organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls/ca.crt"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "orderer.example.com"
+      }
+    }
+  },
+  "peers": {
+    "peer0.hospital.example.com": {
+      "url": "grpcs://localhost:7051",
+      "tlsCACerts": {
+        "path": "network/organizations/peerOrganizations/hospital.example.com/peers/peer0.hospital.example.com/tls/ca.crt"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.hospital.example.com"
+      }
+    },
+    "peer0.patient.example.com": {
+      "url": "grpcs://localhost:9051",
+      "tlsCACerts": {
+        "path": "network/organizations/peerOrganizations/patient.example.com/peers/peer0.patient.example.com/tls/ca.crt"
+      },
+      "grpcOptions": {
+        "ssl-target-name-override": "peer0.patient.example.com"
+      }
+    }
+  },
+  "certificateAuthorities": {
+    "ca-hospital": {
+      "url": "https://localhost:7054",
+      "caName": "ca-hospital",
+      "tlsCACerts": {
+        "path": "network/organizations/fabric-ca/hospital/tls-cert.pem"
+      },
+      "httpOptions": {
+        "verify": true
+      }
+    },
+    "ca-patient": {
+      "url": "https://localhost:8054",
+      "caName": "ca-patient",
+      "tlsCACerts": {
+        "path": "network/organizations/fabric-ca/patient/tls-cert.pem"
+      },
+      "httpOptions": {
+        "verify": true
+      }
+    }
+  }
+}

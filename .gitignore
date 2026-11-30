@@ -1,0 +1,61 @@
+# Dependencies
+node_modules/
+*/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# Next.js Build Output
+frontend/.next/
+frontend/out/
+.next/
+out/
+
+# TypeScript & Production Build Outputs
+dist/
+*/dist/
+build/
+*/build/
+
+# Testing & Coverage
+coverage/
+*/coverage/
+*.lcov
+.nyc_output
+
+# Environment Variables & Secrets (Keep .env.example tracked)
+.env
+*.env
+!.env.example
+!*/.env.example
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Hyperledger Fabric Local Crypto & Ledger Artifacts
+network/channel-artifacts/*.block
+network/channel-artifacts/*.tx
+network/organizations/peerOrganizations/
+network/organizations/ordererOrganizations/
+network/*.tar.gz
+network/connection.json
+network/build/
+network/channel-artifacts/
+network/organizations/smoke/
+network/.env
+# Fabric CA server state: CA private keys, TLS keys, databases, issued certs. NEVER commit these.
+network/organizations/fabric-ca/*/*
+!network/organizations/fabric-ca/*/fabric-ca-server-config.yaml
+chaincode/code.tar.gz
+chaincode/*.tar.gz
+
+# Operating System & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

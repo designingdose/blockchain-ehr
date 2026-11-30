@@ -1,0 +1,36 @@
+# Application infrastructure: PostgreSQL (metadata, sessions, encrypted identities) and a private IPFS node.
+# Published on 127.0.0.1 only. IPFS does not publish its swarm port and is configured not to join the public
+# IPFS network (see network/ipfs/001-private-node.sh): ciphertext is pinned locally, not announced to the world.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ehr-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ehr_database}
+      POSTGRES_USER: ${POSTGRES_USER:-ehr_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ehr_secure_pass_2026}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  ipfs:
+    image: ipfs/kubo:v0.26.0
+    container_name: ehr-ipfs
+    restart: always
+    environment:
+      - IPFS_PATH=/data/ipfs
+    ports:
+      - "127.0.0.1:5001:5001"   # API (never expose beyond localhost: it has no authentication)
+      - "127.0.0.1:8080:8080"   # Gateway
+    volumes:
+      - ipfs_staging:/export
+      - ipfs_data:/data/ipfs
+      - ../ipfs/001-private-node.sh:/container-init.d/001-private-node.sh:ro
+
+volumes:
+  postgres_data:
+  ipfs_staging:
+  ipfs_data:

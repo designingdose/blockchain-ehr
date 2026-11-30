@@ -1,0 +1,9 @@
+# Convenience entry point; `network/network.sh` is the supported way to bring the stack up because the Fabric
+# services need generated crypto material first (a bare `docker compose up` cannot work on a clean checkout).
+name: fabric-ehr
+
+include:
+  - network/docker/docker-compose-ca.yml
+  - network/docker/docker-compose-net.yml
+  - network/docker/docker-compose-services.yml
+  - network/docker/docker-compose-chaincode.yml

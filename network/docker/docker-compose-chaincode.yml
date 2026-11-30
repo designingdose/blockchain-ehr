@@ -1,0 +1,17 @@
+# EHR smart contract as an external service (Chaincode-as-a-Service). Peers dial it at ehr-cc:9999.
+# It carries a profile so a plain `docker compose up` does not start it before it has a real package ID:
+# `network/scripts/deployCCaaS.sh` computes the ID, then starts it with `--profile chaincode`.
+
+services:
+  ehr-cc:
+    build:
+      context: ../../chaincode
+    image: ehr-chaincode:${CC_VERSION:-1.0}
+    container_name: ehr-cc
+    hostname: ehr-cc
+    profiles: ["chaincode"]
+    environment:
+      # Must equal the package ID the peers installed: <label>:<sha256>. Set by deployCCaaS.sh.
+      - CHAINCODE_ID=${CHAINCODE_ID:-ehr-cc_1.0:unset}
+      - CHAINCODE_SERVER_ADDRESS=0.0.0.0:${CC_PORT:-9999}
+    restart: unless-stopped

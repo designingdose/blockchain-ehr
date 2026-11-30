@@ -1,0 +1,57 @@
+# Fabric Certificate Authorities: one per organisation (Hospital, Patient, Orderer).
+# They issue every X.509 identity on the network, including the per-user identities the backend registers.
+# Ports are published on 127.0.0.1 only; containers reach each other by service name on the project network.
+# No `version:` key (obsolete) and no `networks:` block: all services share the project's default network
+# (`${COMPOSE_PROJECT_NAME:-fabric-ehr}_default`), which keeps these module files merge-safe.
+
+services:
+  ca-hospital:
+    image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:-1.5.7}
+    container_name: ca-hospital
+    hostname: ca-hospital          # the CA's self-signed TLS certificate is issued for this name (+ localhost)
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca-hospital
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=7054
+      - FABRIC_CA_SERVER_OPERATIONS_LISTENADDRESS=0.0.0.0:17054
+    ports:
+      - "127.0.0.1:7054:7054"
+      - "127.0.0.1:17054:17054"
+    command: sh -c 'fabric-ca-server start -b ${CA_ADMIN_USER:-admin}:${CA_ADMIN_PW:-adminpw} -d'
+    volumes:
+      - ../organizations/fabric-ca/hospital:/etc/hyperledger/fabric-ca-server
+
+  ca-patient:
+    image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:-1.5.7}
+    container_name: ca-patient
+    hostname: ca-patient
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca-patient
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=8054
+      - FABRIC_CA_SERVER_OPERATIONS_LISTENADDRESS=0.0.0.0:18054
+    ports:
+      - "127.0.0.1:8054:8054"
+      - "127.0.0.1:18054:18054"
+    command: sh -c 'fabric-ca-server start -b ${CA_ADMIN_USER:-admin}:${CA_ADMIN_PW:-adminpw} -d'
+    volumes:
+      - ../organizations/fabric-ca/patient:/etc/hyperledger/fabric-ca-server
+
+  ca-orderer:
+    image: hyperledger/fabric-ca:${FABRIC_CA_VERSION:-1.5.7}
+    container_name: ca-orderer
+    hostname: ca-orderer
+    environment:
+      - FABRIC_CA_HOME=/etc/hyperledger/fabric-ca-server
+      - FABRIC_CA_SERVER_CA_NAME=ca-orderer
+      - FABRIC_CA_SERVER_TLS_ENABLED=true
+      - FABRIC_CA_SERVER_PORT=9054
+      - FABRIC_CA_SERVER_OPERATIONS_LISTENADDRESS=0.0.0.0:19054
+    ports:
+      - "127.0.0.1:9054:9054"
+      - "127.0.0.1:19054:19054"
+    command: sh -c 'fabric-ca-server start -b ${CA_ADMIN_USER:-admin}:${CA_ADMIN_PW:-adminpw} -d'
+    volumes:
+      - ../organizations/fabric-ca/orderer:/etc/hyperledger/fabric-ca-server

@@ -1,0 +1,135 @@
+# Fabric network: one Raft orderer, one peer + CouchDB per organisation.
+# Everything here needs the crypto material produced by `network/scripts/registerEnroll.sh`
+# (or simply run `network/network.sh up`, which does it in the right order).
+# Chaincode runs as an external service (see docker-compose-chaincode.yml), so peers do NOT need the Docker socket.
+
+services:
+  orderer.example.com:
+    image: hyperledger/fabric-orderer:${FABRIC_VERSION:-2.5.4}
+    container_name: orderer.example.com
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - ORDERER_GENERAL_LISTENADDRESS=0.0.0.0
+      - ORDERER_GENERAL_LISTENPORT=7050
+      - ORDERER_GENERAL_LOCALMSPID=OrdererMSP
+      - ORDERER_GENERAL_LOCALMSPDIR=/var/hyperledger/orderer/msp
+      - ORDERER_GENERAL_TLS_ENABLED=true
+      - ORDERER_GENERAL_TLS_PRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+      - ORDERER_GENERAL_TLS_CERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+      - ORDERER_GENERAL_TLS_ROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+      - ORDERER_GENERAL_CLUSTER_CLIENTCERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+      - ORDERER_GENERAL_CLUSTER_CLIENTPRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+      - ORDERER_GENERAL_CLUSTER_ROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+      - ORDERER_GENERAL_BOOTSTRAPMETHOD=none
+      - ORDERER_CHANNELPARTICIPATION_ENABLED=true
+      - ORDERER_ADMIN_TLS_ENABLED=true
+      - ORDERER_ADMIN_TLS_CERTIFICATE=/var/hyperledger/orderer/tls/server.crt
+      - ORDERER_ADMIN_TLS_PRIVATEKEY=/var/hyperledger/orderer/tls/server.key
+      - ORDERER_ADMIN_TLS_ROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+      - ORDERER_ADMIN_TLS_CLIENTAUTHREQUIRED=true
+      - ORDERER_ADMIN_TLS_CLIENTROOTCAS=[/var/hyperledger/orderer/tls/ca.crt]
+      - ORDERER_ADMIN_LISTENADDRESS=0.0.0.0:7053
+      - ORDERER_OPERATIONS_LISTENADDRESS=0.0.0.0:17050
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric
+    command: orderer
+    volumes:
+      - ../organizations/ordererOrganizations/example.com/orderers/orderer.example.com/msp:/var/hyperledger/orderer/msp
+      - ../organizations/ordererOrganizations/example.com/orderers/orderer.example.com/tls:/var/hyperledger/orderer/tls
+      - orderer.example.com:/var/hyperledger/production/orderer
+    ports:
+      - "127.0.0.1:7050:7050"
+      - "127.0.0.1:7053:7053"
+      - "127.0.0.1:17050:17050"
+
+  couchdb-hospital:
+    image: couchdb:${COUCHDB_VERSION:-3.3.2}
+    container_name: couchdb-hospital
+    environment:
+      - COUCHDB_USER=${HOSPITAL_COUCHDB_USER:-admin}
+      - COUCHDB_PASSWORD=${HOSPITAL_COUCHDB_PASSWORD:-adminpw}
+    ports:
+      - "127.0.0.1:5984:5984"
+
+  peer0.hospital.example.com:
+    image: hyperledger/fabric-peer:${FABRIC_VERSION:-2.5.4}
+    container_name: peer0.hospital.example.com
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_ID=peer0.hospital.example.com
+      - CORE_PEER_ADDRESS=peer0.hospital.example.com:7051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:7051
+      - CORE_PEER_CHAINCODEADDRESS=peer0.hospital.example.com:7052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:7052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer0.hospital.example.com:7051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.hospital.example.com:7051
+      - CORE_PEER_LOCALMSPID=HospitalOrgMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb-hospital:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=${HOSPITAL_COUCHDB_USER:-admin}
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=${HOSPITAL_COUCHDB_PASSWORD:-adminpw}
+      - CORE_OPERATIONS_LISTENADDRESS=0.0.0.0:17051
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric/peer
+    command: peer node start
+    volumes:
+      - ../organizations/peerOrganizations/hospital.example.com/peers/peer0.hospital.example.com/msp:/etc/hyperledger/fabric/msp
+      - ../organizations/peerOrganizations/hospital.example.com/peers/peer0.hospital.example.com/tls:/etc/hyperledger/fabric/tls
+      - peer0.hospital.example.com:/var/hyperledger/production
+    ports:
+      - "127.0.0.1:7051:7051"
+      - "127.0.0.1:17051:17051"
+    depends_on:
+      - couchdb-hospital
+
+  couchdb-patient:
+    image: couchdb:${COUCHDB_VERSION:-3.3.2}
+    container_name: couchdb-patient
+    environment:
+      - COUCHDB_USER=${PATIENT_COUCHDB_USER:-admin}
+      - COUCHDB_PASSWORD=${PATIENT_COUCHDB_PASSWORD:-adminpw}
+    ports:
+      - "127.0.0.1:7984:5984"
+
+  peer0.patient.example.com:
+    image: hyperledger/fabric-peer:${FABRIC_VERSION:-2.5.4}
+    container_name: peer0.patient.example.com
+    environment:
+      - FABRIC_LOGGING_SPEC=INFO
+      - CORE_PEER_ID=peer0.patient.example.com
+      - CORE_PEER_ADDRESS=peer0.patient.example.com:9051
+      - CORE_PEER_LISTENADDRESS=0.0.0.0:9051
+      - CORE_PEER_CHAINCODEADDRESS=peer0.patient.example.com:9052
+      - CORE_PEER_CHAINCODELISTENADDRESS=0.0.0.0:9052
+      - CORE_PEER_GOSSIP_BOOTSTRAP=peer0.patient.example.com:9051
+      - CORE_PEER_GOSSIP_EXTERNALENDPOINT=peer0.patient.example.com:9051
+      - CORE_PEER_LOCALMSPID=PatientOrgMSP
+      - CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/msp
+      - CORE_PEER_TLS_ENABLED=true
+      - CORE_PEER_TLS_CERT_FILE=/etc/hyperledger/fabric/tls/server.crt
+      - CORE_PEER_TLS_KEY_FILE=/etc/hyperledger/fabric/tls/server.key
+      - CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/tls/ca.crt
+      - CORE_LEDGER_STATE_STATEDATABASE=CouchDB
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_COUCHDBADDRESS=couchdb-patient:5984
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_USERNAME=${PATIENT_COUCHDB_USER:-admin}
+      - CORE_LEDGER_STATE_COUCHDBCONFIG_PASSWORD=${PATIENT_COUCHDB_PASSWORD:-adminpw}
+      - CORE_OPERATIONS_LISTENADDRESS=0.0.0.0:19051
+    working_dir: /opt/gopath/src/github.com/hyperledger/fabric/peer
+    command: peer node start
+    volumes:
+      - ../organizations/peerOrganizations/patient.example.com/peers/peer0.patient.example.com/msp:/etc/hyperledger/fabric/msp
+      - ../organizations/peerOrganizations/patient.example.com/peers/peer0.patient.example.com/tls:/etc/hyperledger/fabric/tls
+      - peer0.patient.example.com:/var/hyperledger/production
+    ports:
+      - "127.0.0.1:9051:9051"
+      - "127.0.0.1:19051:19051"
+    depends_on:
+      - couchdb-patient
+
+volumes:
+  orderer.example.com:
+  peer0.hospital.example.com:
+  peer0.patient.example.com:
